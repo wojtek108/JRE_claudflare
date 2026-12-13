@@ -3,9 +3,25 @@ from datetime import date
 import requests
 
 url = "https://www.jrepodcast.com/"
-headers = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'}
+headers = {
+    'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Connection': 'keep-alive',
+}
 
-res = requests.get(url, headers=headers, timeout=30).text
+import time
+res = None
+for attempt in range(5):
+    try:
+        res = requests.get(url, headers=headers, timeout=30).text
+        break
+    except requests.exceptions.RequestException as e:
+        print(f"Attempt {attempt + 1} failed: {e}")
+        if attempt < 4:
+            time.sleep(10 * (attempt + 1))
+if res is None:
+    raise SystemExit("Scrape failed: could not fetch site after 5 attempts")
 
 soup = BeautifulSoup(res, 'lxml')
 dates = soup.find_all('time', attrs= {'class' : 'entry-date published'})
