@@ -202,6 +202,33 @@ The script compares newly scraped content with existing `index.html`:
 - **Deployment fails**: Check GitHub Actions logs
 - **Site not updating**: Clear browser cache, check workflow runs
 
+### Bot Blocking — History & Playbook (Dec 2026 incident)
+
+On 2026-12-02 the scheduled scraper started failing: jrepodcast.com began
+dropping connections (`RemoteDisconnected`) for requests carrying the Chrome
+user-agent string. Fix: switched to a Firefox UA + browser headers + retry
+loop (see `app.py`). Verified working from GitHub runners on 2026-12-13.
+
+The site runs layered bot detection. If scraping breaks again, escalate in
+this order:
+
+1. **First suspect the UA string again.** Try current Firefox/Chrome UAs and
+   plain `curl` locally to isolate what's blocked (curl passing + requests
+   failing = header/UA-based rule, not IP blocking).
+2. **If TLS/header fingerprinting is added**: switch to `curl_cffi`
+   (`pip install curl_cffi`), which impersonates a real browser's TLS
+   handshake: `from curl_cffi import requests; requests.get(url,
+   impersonate="firefox135")`. One-line drop-in for the current `requests.get`.
+3. **If datacenter IPs (GitHub runners) get blocked**: proxy the fetch through
+   a Cloudflare Worker (this repo already deploys to Cloudflare; the target
+   site itself likely sits behind Cloudflare and can't block it). Workflow
+   calls the worker endpoint instead of the site directly.
+
+Not recommended: UA rotation lists — the retry loop plus a known-working
+modern UA covers the same failure mode with less complexity. Note the
+failure signature is a silent connection drop after ~15-20s per attempt; a
+failed scheduled run in Actions history is the alerting mechanism.
+
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -221,7 +248,7 @@ MIT License - see LICENSE file for details
 
 ---
 
-**Last Updated**: February 2025  
+**Last Updated**: December 2026  
 **Maintainer**: wojtek108  
 **Live Sites**: 
 - [Cloudflare Pages](https://jrescrape.pages.dev)
