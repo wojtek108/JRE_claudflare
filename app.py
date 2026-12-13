@@ -29,6 +29,8 @@ titles = soup.find_all('h3', attrs= {'class' : 'card__title'})
 intro = soup.find_all('div', attrs= {'class' : 'card__excerpt'})
 
 if not (titles and intro and dates):
+    with open('debug_response.html', 'w') as dbg:
+        dbg.write(res)
     raise SystemExit("Scrape failed: no episodes found - site structure changed or bot-blocked. Not writing output.")
 
 
