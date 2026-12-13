@@ -27,6 +27,14 @@ jobs:
           SOME_SECRET: ${{ secrets.SOME_SECRET }}
         run: python app.py
         
+      - name: Upload debug response
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug_response
+          path: debug_response.html
+          if-no-files-found: ignore
+        
       - name: Check for changes
         id: check-changes
         run: |
